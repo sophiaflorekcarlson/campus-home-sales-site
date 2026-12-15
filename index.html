@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College home sales site</title>
+  <title>College-Town Home Sales: How much homes sell for and how fast they sell</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -122,6 +122,24 @@
       background: #f3f0fb;
     }
 
+    #q4-answer {
+      color: #14556a;
+      border-color: #176b87;
+      background: #e9f5f8;
+    }
+
+    #q5-answer {
+      color: #70400d;
+      border-color: #a45b0a;
+      background: #fff4e5;
+    }
+
+    #q6-answer {
+      color: #3e326d;
+      border-color: #6554a4;
+      background: #f3f0fb;
+    }
+
     .chart-wrap {
       margin: 1.25rem 0;
       overflow-x: auto;
@@ -156,6 +174,7 @@
     .chart-wrap .rank-point { fill: #c1ccd2; }
     .chart-wrap .rank-point.changed { fill: #6554a4; }
     .chart-wrap .muted { fill: var(--muted); }
+    .chart-wrap .chart-title { font-size: 15px; font-weight: 600; }
 
     .table-wrap {
       width: 100%;
@@ -192,10 +211,12 @@
 </head>
 <body>
   <main>
-    <h1>College home sales site</h1>
+    <h1>College-Town Home Sales: How much homes sell for and how fast they sell</h1>
+    <h2>The Analysis: Ten Questions</h2>
     <p class="note">
-      <strong>Price rule:</strong> Q1 and Q3 include sale prices from $10,000 to $5,000,000,
-      inclusive. Q2 uses all rows without a price filter.
+      Questions 1–6 use the full dataset and are not affected by filters. Questions 7–10 have
+      filters you can apply, which will change their answers. Unless a question says otherwise,
+      prices are limited to sales ranging from $10,000 to $5,000,000, inclusive.
     </p>
 
     <p class="status" id="status" aria-live="polite"></p>
@@ -219,9 +240,29 @@
       <div class="chart-wrap" id="q3-chart"></div>
     </section>
 
+    <section class="question" id="q4" aria-labelledby="q4-title">
+      <h2 id="q4-title">Q4. How did median sale prices change from 2024 to 2025 by campus area?</h2>
+      <p class="answer" id="q4-answer"></p>
+      <div class="chart-wrap" id="q4-chart"></div>
+    </section>
+
+    <section class="question" id="q5" aria-labelledby="q5-title">
+      <h2 id="q5-title">Q5. What is the median days on market by campus area?</h2>
+      <p class="answer" id="q5-answer"></p>
+      <div class="chart-wrap" id="q5-chart"></div>
+    </section>
+
+    <section class="question" id="q6" aria-labelledby="q6-title">
+      <h2 id="q6-title">Q6. What share of sale prices went to annual property tax by campus area?</h2>
+      <p class="answer" id="q6-answer"></p>
+      <div class="chart-wrap" id="q6-chart"></div>
+    </section>
+
     <p class="scope-note">
       City means city and state together. Sales are counted by row (`listing_id`), never by
       street address. Q2 includes the full sale-price range; Q1 and Q3 use the stated price scope.
+      Q4-Q6 group by the `university` campus area. Q5 uses valid-price rows with both list and
+      contract dates; Q6 divides qualifying annual tax totals by qualifying sale-price totals.
     </p>
 
     <footer>
@@ -573,6 +614,262 @@
       });
     }
 
+    function parseIsoDate(dateText) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText || "")) return null;
+      const timestamp = Date.parse(`${dateText}T00:00:00Z`);
+      return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === dateText
+        ? timestamp
+        : null;
+    }
+
+    function renderCampusBars(container, title, description, values, settings) {
+      const chartValues = [...values].sort(
+        (a, b) => settings.sort(a, b) || a.area.localeCompare(b.area)
+      );
+      const width = 1220;
+      const rowHeight = 31;
+      const chartTop = 55;
+      const axisY = chartTop + chartValues.length * rowHeight;
+      const height = axisY + 66;
+      const left = 365;
+      const plotWidth = 680;
+      const xPosition = (value) =>
+        left + ((value - settings.minimum) / (settings.maximum - settings.minimum)) * plotWidth;
+      const svg = makeSvg(container, width, height, title, description);
+      addSvgElement(svg, "text", { class: "chart-title", x: 8, y: 25 }, title);
+
+      settings.ticks.forEach((value) => {
+        const x = xPosition(value);
+        addSvgElement(svg, "line", {
+          class: value === 0 ? "axis" : "grid",
+          x1: x,
+          y1: chartTop - 8,
+          x2: x,
+          y2: axisY
+        });
+        addSvgElement(svg, "text", {
+          class: "muted",
+          x,
+          y: axisY + 21,
+          "text-anchor": "middle"
+        }, settings.tickFormat(value));
+      });
+
+      chartValues.forEach((item, index) => {
+        const y = chartTop + index * rowHeight + 5;
+        const valueX = xPosition(item.value);
+        const zeroX = xPosition(0);
+        const highlighted = settings.highlights.has(item.area);
+        const bar = addSvgElement(svg, "rect", {
+          class: `bar${highlighted ? " answer-bar" : ""}`,
+          x: Math.min(zeroX, valueX),
+          y,
+          width: Math.max(1, Math.abs(valueX - zeroX)),
+          height: 20,
+          rx: 3,
+          "aria-label": `${item.area}: ${settings.valueFormat(item.value)}`
+        });
+        addSvgElement(bar, "title", {}, `${item.area}: ${settings.valueFormat(item.value)}`);
+        addSvgElement(svg, "text", {
+          x: 8,
+          y: y + 15,
+          "dominant-baseline": "middle"
+        }, item.area);
+        addSvgElement(svg, "text", {
+          class: "muted",
+          x: valueX + (item.value < 0 ? -8 : 8),
+          y: y + 15,
+          "dominant-baseline": "middle",
+          "text-anchor": item.value < 0 ? "end" : "start"
+        }, settings.valueFormat(item.value));
+      });
+
+      addSvgElement(svg, "text", {
+        class: "muted",
+        x: left + plotWidth / 2,
+        y: height - 8,
+        "text-anchor": "middle"
+      }, settings.axisLabel);
+    }
+
+    function renderQ4(rows, headers) {
+      const areaIndex = headers.indexOf("university");
+      const dateIndex = headers.indexOf("sale_date");
+      const priceIndex = headers.indexOf("sale_price");
+      const groups = new Map();
+      rows.forEach((row) => {
+        const area = row[areaIndex];
+        const price = Number(row[priceIndex]);
+        const saleDate = row[dateIndex];
+        if (!area || !Number.isFinite(price) || price < MIN_VALID_PRICE || price > MAX_VALID_PRICE || parseIsoDate(saleDate) === null) return;
+        const year = saleDate.slice(0, 4);
+        if (year !== "2024" && year !== "2025") return;
+        if (!groups.has(area)) groups.set(area, { area, prices2024: [], prices2025: [] });
+        groups.get(area)[year === "2024" ? "prices2024" : "prices2025"].push(price);
+      });
+
+      const changes = [...groups.values()].map((group) => {
+        if (!group.prices2024.length || !group.prices2025.length) {
+          throw new Error(`Q4 is missing valid-price sales for 2024 or 2025 in ${group.area}.`);
+        }
+        const median2024 = median(group.prices2024);
+        const median2025 = median(group.prices2025);
+        return {
+          area: group.area,
+          median2024,
+          median2025,
+          value: ((median2025 - median2024) / median2024) * 100
+        };
+      });
+      const largestIncrease = Math.max(...changes.map((item) => item.value));
+      const increases = changes.filter((item) => item.value === largestIncrease);
+      const decreases = changes.filter((item) => item.value < 0);
+      const changeList = [...changes]
+        .sort((a, b) => a.area.localeCompare(b.area))
+        .map((item) => `${item.area}: ${percent.format(item.value)}%`)
+        .join("; ");
+      document.querySelector("#q4-answer").textContent =
+        `Percent change in median price, 2024 to 2025: ${changeList}. ` +
+        `${increases.map((item) => item.area).join(" and ")} had the largest increase at ${percent.format(largestIncrease)}%. ` +
+        (decreases.length
+          ? `Decreases: ${decreases.map((item) => `${item.area} (${percent.format(item.value)}%)`).join("; ")}.`
+          : "No campus area had a decrease.");
+
+      const magnitude = Math.max(2, Math.ceil(Math.max(...changes.map((item) => Math.abs(item.value))) / 2) * 2);
+      const ticks = [];
+      for (let value = -magnitude; value <= magnitude; value += 2) ticks.push(value);
+      renderCampusBars(
+        document.querySelector("#q4-chart"),
+        "Q4 median sale-price change by campus area",
+        "Horizontal bars show the percent change in each campus area's median valid sale price from 2024 to 2025. Negative values indicate decreases; labels give exact percentages.",
+        changes,
+        {
+          minimum: -magnitude,
+          maximum: magnitude,
+          ticks,
+          tickFormat: (value) => `${integer.format(value)}%`,
+          valueFormat: (value) => `${percent.format(value)}%`,
+          axisLabel: "Percent change in median sale price (2024 to 2025)",
+          sort: (a, b) => b.value - a.value,
+          highlights: new Set([...increases, ...decreases].map((item) => item.area))
+        }
+      );
+    }
+
+    function renderQ5(rows, headers) {
+      const areaIndex = headers.indexOf("university");
+      const priceIndex = headers.indexOf("sale_price");
+      const listIndex = headers.indexOf("list_date");
+      const contractIndex = headers.indexOf("contract_date");
+      const groups = new Map();
+      rows.forEach((row) => {
+        const area = row[areaIndex];
+        const price = Number(row[priceIndex]);
+        if (!area || !Number.isFinite(price) || price < MIN_VALID_PRICE || price > MAX_VALID_PRICE) return;
+        const listDate = parseIsoDate(row[listIndex]);
+        const contractDate = parseIsoDate(row[contractIndex]);
+        if (listDate === null || contractDate === null) return;
+        if (!groups.has(area)) groups.set(area, []);
+        groups.get(area).push((contractDate - listDate) / 86400000);
+      });
+
+      const medians = [...groups].map(([area, days]) => ({ area, value: median(days) }));
+      const slowest = Math.max(...medians.map((item) => item.value));
+      const fastest = Math.min(...medians.map((item) => item.value));
+      const valuesText = [...medians]
+        .sort((a, b) => a.area.localeCompare(b.area))
+        .map((item) => `${item.area}: ${percent.format(item.value)} days`)
+        .join("; ");
+      document.querySelector("#q5-answer").textContent =
+        `Median days on market by campus area: ${valuesText}. ` +
+        `${medians.filter((item) => item.value === slowest).map((item) => item.area).join(" and ")} ` +
+        `was the slowest at ${percent.format(slowest)} days; ` +
+        `${medians.filter((item) => item.value === fastest).map((item) => item.area).join(" and ")} ` +
+        `tie for fastest at ${percent.format(fastest)} days.`;
+
+      const maximum = Math.ceil(slowest / 5) * 5;
+      const ticks = [];
+      for (let value = 0; value <= maximum; value += 5) ticks.push(value);
+      renderCampusBars(
+        document.querySelector("#q5-chart"),
+        "Q5 median days on market by campus area",
+        "Horizontal bars show median days from list date to contract date for valid-price sales with both dates. Labels give each campus area's exact median.",
+        medians,
+        {
+          minimum: 0,
+          maximum,
+          ticks,
+          tickFormat: (value) => `${integer.format(value)}`,
+          valueFormat: (value) => `${percent.format(value)} days`,
+          axisLabel: "Median days from listing to contract",
+          sort: (a, b) => b.value - a.value,
+          highlights: new Set(medians.filter((item) => item.value === slowest || item.value === fastest).map((item) => item.area))
+        }
+      );
+    }
+
+    function renderQ6(rows, headers) {
+      const areaIndex = headers.indexOf("university");
+      const priceIndex = headers.indexOf("sale_price");
+      const taxIndex = headers.indexOf("tax_annual_amount");
+      const groups = new Map();
+      rows.forEach((row) => {
+        const area = row[areaIndex];
+        const price = Number(row[priceIndex]);
+        const tax = Number(row[taxIndex]);
+        if (
+          !area ||
+          !Number.isFinite(price) ||
+          price < MIN_VALID_PRICE ||
+          price > MAX_VALID_PRICE ||
+          !Number.isFinite(tax) ||
+          tax <= 0 ||
+          tax >= price * 0.1
+        ) return;
+        if (!groups.has(area)) groups.set(area, { area, taxTotal: 0, priceTotal: 0 });
+        const group = groups.get(area);
+        group.taxTotal += tax;
+        group.priceTotal += price;
+      });
+
+      const burdens = [...groups.values()].map((group) => ({
+        area: group.area,
+        value: (group.taxTotal / group.priceTotal) * 100
+      }));
+      const highest = Math.max(...burdens.map((item) => item.value));
+      const lowest = Math.min(...burdens.map((item) => item.value));
+      const valuesText = [...burdens]
+        .sort((a, b) => a.area.localeCompare(b.area))
+        .map((item) => `${item.area}: ${percent.format(item.value)}%`)
+        .join("; ");
+      document.querySelector("#q6-answer").textContent =
+        `Total annual property tax as a share of total sale price by campus area: ${valuesText}. ` +
+        `${burdens.filter((item) => item.value === highest).map((item) => item.area).join(" and ")} ` +
+        `had the highest tax burden at ${percent.format(highest)}%; ` +
+        `${burdens.filter((item) => item.value === lowest).map((item) => item.area).join(" and ")} ` +
+        `had the lowest at ${percent.format(lowest)}%.`;
+
+      const maximum = Math.ceil(highest / 0.5) * 0.5;
+      const ticks = [];
+      for (let value = 0; value <= maximum; value += 0.5) ticks.push(value);
+      renderCampusBars(
+        document.querySelector("#q6-chart"),
+        "Q6 annual property tax burden by campus area",
+        "Horizontal bars show the sum of qualifying annual property taxes divided by the sum of their sale prices for each campus area. Labels give the exact percentage.",
+        burdens,
+        {
+          minimum: 0,
+          maximum,
+          ticks,
+          tickFormat: (value) => `${percent.format(value)}%`,
+          valueFormat: (value) => `${percent.format(value)}%`,
+          axisLabel: "Total annual tax / total sale price (%)",
+          sort: (a, b) => b.value - a.value,
+          highlights: new Set(burdens.filter((item) => item.value === highest || item.value === lowest).map((item) => item.area))
+        }
+      );
+    }
+
     async function renderQuestions() {
       const status = document.querySelector("#status");
       const response = await fetch("data/college_town_home_sales.csv");
@@ -583,10 +880,18 @@
       if (!headers.includes("city") || !headers.includes("state") || !headers.includes("sale_price")) {
         throw new Error("The sale data is missing a required city, state, or sale_price column.");
       }
+      const campusHeaders = ["university", "sale_date", "list_date", "contract_date", "tax_annual_amount"];
+      const missingCampusHeaders = campusHeaders.filter((header) => !headers.includes(header));
+      if (missingCampusHeaders.length) {
+        throw new Error(`The sale data is missing required campus-analysis columns: ${missingCampusHeaders.join(", ")}.`);
+      }
 
       renderQ1(rows, headers);
       renderQ2(rows, headers);
       renderQ3(rows, headers);
+      renderQ4(rows, headers);
+      renderQ5(rows, headers);
+      renderQ6(rows, headers);
       status.textContent = "";
     }
 
