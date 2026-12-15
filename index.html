@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Median home sale prices by city</title>
+  <title>College home sales site</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -37,13 +37,6 @@
       font-size: clamp(2rem, 5vw, 3.5rem);
       line-height: 1.1;
       letter-spacing: -0.03em;
-    }
-
-    .intro {
-      max-width: 42rem;
-      margin: 1.25rem 0 2.5rem;
-      color: var(--muted);
-      font-size: 1.1rem;
     }
 
     .note {
@@ -92,26 +85,103 @@
     }
     .status.error { color: #a12626; }
 
-    .price-cell {
-      min-width: 13rem;
+    .question {
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--line);
     }
 
-    .price-content {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 0.75rem;
+    .question h2 {
+      margin: 0;
+      font-size: clamp(1.35rem, 3vw, 2rem);
     }
 
-    .price-bar {
+    .answer {
+      max-width: 48rem;
+      margin: 0.75rem 0 1.25rem;
+      padding: 0.8rem 1rem;
+      border-left: 4px solid;
+      border-radius: 0 0.4rem 0.4rem 0;
+    }
+
+    #q1-answer {
+      color: #14556a;
+      border-color: #176b87;
+      background: #e9f5f8;
+    }
+
+    #q2-answer {
+      color: #70400d;
+      border-color: #a45b0a;
+      background: #fff4e5;
+    }
+
+    #q3-answer {
+      color: #3e326d;
+      border-color: #6554a4;
+      background: #f3f0fb;
+    }
+
+    .chart-wrap {
+      margin: 1.25rem 0;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: #fff;
+    }
+
+    .chart-wrap svg {
       display: block;
-      width: var(--bar-width);
-      height: 0.25rem;
-      min-width: 0.25rem;
-      border-radius: 999px;
-      background: var(--accent);
-      opacity: 0.65;
+      width: 100%;
+      min-width: 42rem;
+      height: auto;
+      font-family: inherit;
+      font-size: 13px;
     }
+
+    .chart-wrap .axis,
+    .chart-wrap .grid {
+      stroke: var(--line);
+      stroke-width: 1;
+    }
+
+    .chart-wrap .grid { stroke-dasharray: 3 4; }
+    .chart-wrap .bar { fill: var(--accent); }
+    .chart-wrap .answer-bar { fill: #a45b0a; }
+    .chart-wrap .dumbbell-line { stroke: #9aabb5; stroke-width: 2; }
+    .chart-wrap .dumbbell-median { fill: #a45b0a; }
+    .chart-wrap .dumbbell-mean { fill: var(--accent); }
+    .chart-wrap .rank-line { fill: none; stroke: #c1ccd2; stroke-width: 1.5; }
+    .chart-wrap .rank-line.changed { stroke: #6554a4; stroke-width: 2.5; }
+    .chart-wrap .rank-point { fill: #c1ccd2; }
+    .chart-wrap .rank-point.changed { fill: #6554a4; }
+    .chart-wrap .muted { fill: var(--muted); }
+
+    .table-wrap {
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .data-table {
+      width: 100%;
+      min-width: 38rem;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .data-table th, .data-table td { padding: 0.7rem 0.8rem; }
+    .data-table th {
+      color: var(--muted);
+      background: var(--surface);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .data-table td { border-top: 1px solid var(--line); }
+    .data-table td:not(:first-child), .data-table th:not(:first-child) { text-align: right; }
+    .scope-note { color: var(--muted); font-size: 0.9rem; }
+    .scope-note { margin: 2rem 0 0; }
 
     footer {
       margin-top: 2.5rem;
@@ -122,28 +192,37 @@
 </head>
 <body>
   <main>
-    <h1>Median home sale prices by city</h1>
-    <p class="intro">
-      A city-by-city view of completed home sales in the College-town home sales dataset.
-    </p>
+    <h1>College home sales site</h1>
     <p class="note">
-      <strong>Price rule:</strong> Sales under $10,000 are left out before calculating each median.
+      <strong>Price rule:</strong> Q1 and Q3 include sale prices from $10,000 to $5,000,000,
+      inclusive. Q2 uses all rows without a price filter.
     </p>
 
     <p class="status" id="status" aria-live="polite"></p>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">City</th>
-            <th scope="col">Sales included</th>
-            <th scope="col">Median sale price</th>
-          </tr>
-        </thead>
-        <tbody id="results"></tbody>
-      </table>
-    </div>
+    <section class="question" id="q1" aria-labelledby="q1-title">
+      <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
+      <p class="answer" id="q1-answer"></p>
+      <div class="chart-wrap" id="q1-chart"></div>
+    </section>
+
+    <section class="question" id="q2" aria-labelledby="q2-title">
+      <h2 id="q2-title">Q2. Which city’s mean is furthest above its median?</h2>
+      <p class="answer" id="q2-answer"></p>
+      <div class="chart-wrap" id="q2-chart"></div>
+      <div class="table-wrap" id="q2-table"></div>
+    </section>
+
+    <section class="question" id="q3" aria-labelledby="q3-title">
+      <h2 id="q3-title">Q3. Which cities change rank when valid prices are used?</h2>
+      <p class="answer" id="q3-answer"></p>
+      <div class="chart-wrap" id="q3-chart"></div>
+    </section>
+
+    <p class="scope-note">
+      City means city and state together. Sales are counted by row (`listing_id`), never by
+      street address. Q2 includes the full sale-price range; Q1 and Q3 use the stated price scope.
+    </p>
 
     <footer>
       Data: College-town home sales dataset, version 1.0 (2026). Data collected March 2026.
@@ -156,6 +235,14 @@
       currency: "USD",
       maximumFractionDigits: 0
     });
+    const integer = new Intl.NumberFormat("en-US");
+    const percent = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    });
+    const MIN_VALID_PRICE = 10000;
+    const MAX_VALID_PRICE = 5000000;
+    const SVG_NS = "http://www.w3.org/2000/svg";
 
     function parseCsv(text) {
       const rows = [];
@@ -194,66 +281,316 @@
     }
 
     function median(values) {
-      const middle = Math.floor(values.length / 2);
-      return values.length % 2
-        ? values[middle]
-        : (values[middle - 1] + values[middle]) / 2;
+      const sorted = [...values].sort((a, b) => a - b);
+      const middle = Math.floor(sorted.length / 2);
+      return sorted.length % 2
+        ? sorted[middle]
+        : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 
-    async function renderPrices() {
+    function cityGroups(rows, headers, includeRow) {
+      const cityIndex = headers.indexOf("city");
+      const stateIndex = headers.indexOf("state");
+      const priceIndex = headers.indexOf("sale_price");
+      const groups = new Map();
+
+      rows.forEach((row) => {
+        const price = Number(row[priceIndex]);
+        const city = row[cityIndex];
+        const state = row[stateIndex];
+        if (!city || !state || !Number.isFinite(price) || !includeRow(price, row)) return;
+
+        const key = `${city}\u0000${state}`;
+        if (!groups.has(key)) groups.set(key, { city, state, label: `${city}, ${state}`, prices: [] });
+        groups.get(key).prices.push(price);
+      });
+
+      return [...groups.values()];
+    }
+
+    function compareCities(a, b) {
+      return a.city.localeCompare(b.city) || a.state.localeCompare(b.state);
+    }
+
+    function addSvgElement(parent, name, attributes = {}, text = "") {
+      const element = document.createElementNS(SVG_NS, name);
+      Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+      if (text) element.textContent = text;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function makeSvg(container, width, height, title, description) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", title);
+      addSvgElement(svg, "title", {}, title);
+      addSvgElement(svg, "desc", {}, description);
+      container.replaceChildren(svg);
+      return svg;
+    }
+
+    function renderTable(container, headers, rows) {
+      const table = document.createElement("table");
+      table.className = "data-table";
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      headers.forEach((label) => {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      rows.forEach((values) => {
+        const tr = document.createElement("tr");
+        values.forEach((value, index) => {
+          const cell = document.createElement(index === 0 ? "th" : "td");
+          if (index === 0) cell.scope = "row";
+          cell.textContent = value;
+          tr.appendChild(cell);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      container.replaceChildren(table);
+    }
+
+    function renderQ1(rows, headers) {
+      const cities = cityGroups(rows, headers, (price) =>
+        price >= MIN_VALID_PRICE && price <= MAX_VALID_PRICE
+      ).map((group) => ({ ...group, median: median(group.prices) }))
+        .sort(compareCities);
+      const chartCities = [...cities].sort((a, b) => b.median - a.median || compareCities(a, b));
+      const highest = Math.max(...cities.map((city) => city.median));
+      const winners = cities.filter((city) => city.median === highest);
+      document.querySelector("#q1-answer").textContent =
+        `${winners.map((city) => city.label).join(" and ")} has the highest median sale price at ${currency.format(highest)}. ` +
+        `The chart shows medians for all ${cities.length} cities (${integer.format(cities.reduce((sum, city) => sum + city.prices.length, 0))} valid-price sales).`;
+
+      const width = 1040;
+      const rowHeight = 31;
+      const height = chartCities.length * rowHeight + 66;
+      const left = 255;
+      const barWidth = 640;
+      const svg = makeSvg(
+        document.querySelector("#q1-chart"),
+        width,
+        height,
+        "Q1 median sale price by city",
+        "Horizontal bars compare every city's median sale price for sales between $10,000 and $5,000,000 inclusive, sorted from highest to lowest. The highlighted bar identifies the highest median."
+      );
+      chartCities.forEach((city, index) => {
+        const y = 30 + index * rowHeight;
+        const isWinner = city.median === highest;
+        const widthForBar = (city.median / highest) * barWidth;
+        addSvgElement(svg, "text", { x: 8, y: y + 15, "dominant-baseline": "middle" }, city.label);
+        addSvgElement(svg, "rect", {
+          class: `bar${isWinner ? " answer-bar" : ""}`,
+          x: left,
+          y,
+          width: widthForBar,
+          height: 19,
+          rx: 3,
+          "aria-label": `${city.label}: median ${currency.format(city.median)}${isWinner ? ", highest median" : ""}`
+        });
+        addSvgElement(svg, "text", {
+          class: "muted",
+          x: left + widthForBar + 8,
+          y: y + 15,
+          "dominant-baseline": "middle"
+        }, currency.format(city.median));
+      });
+      addSvgElement(svg, "text", { class: "muted", x: left, y: height - 12 }, "Median sale price (USD)");
+    }
+
+    function renderQ2(rows, headers) {
+      const cities = cityGroups(rows, headers, () => true).map((group) => {
+        const mean = group.prices.reduce((sum, price) => sum + price, 0) / group.prices.length;
+        const middle = median(group.prices);
+        return {
+          ...group,
+          mean,
+          median: middle,
+          gap: ((mean - middle) / middle) * 100,
+          overMaxCount: group.prices.filter((price) => price > MAX_VALID_PRICE).length,
+          maximum: Math.max(...group.prices)
+        };
+      }).sort(compareCities);
+      const largestGap = Math.max(...cities.map((city) => city.gap));
+      const leaders = cities.filter((city) => city.gap === largestGap);
+      const leader = leaders[0];
+      const leaderSentence = leaders.length > 1
+        ? `${leaders.map((city) => city.label).join(" and ")} tie for the largest gap at ${percent.format(largestGap)}%.`
+        : `${leader.label} has the largest gap: its mean is ${percent.format(largestGap)}% above its median (${currency.format(leader.mean)} versus ${currency.format(leader.median)}).`;
+      const tailSentence = `The gap is consistent with a long upper tail: ${integer.format(leader.overMaxCount)} ${leader.overMaxCount === 1 ? "sale exceeds" : "sales exceed"} $5,000,000 in ${leader.label}, and its maximum is ${currency.format(leader.maximum)}. Q2 includes those rows, as well as every other sale price.`;
+      document.querySelector("#q2-answer").textContent = `${leaderSentence} ${tailSentence}`;
+
+      const chartCities = [...cities].sort((a, b) => b.gap - a.gap || compareCities(a, b));
+      const width = 1040;
+      const rowHeight = 31;
+      const chartTop = 55;
+      const axisY = chartTop + chartCities.length * rowHeight;
+      const height = axisY + 65;
+      const left = 230;
+      const plotWidth = 650;
+      const maxPrice = Math.ceil(
+        Math.max(...cities.map((city) => Math.max(city.mean, city.median))) / 200000
+      ) * 200000;
+      const xPosition = (price) => left + (price / maxPrice) * plotWidth;
+      const svg = makeSvg(
+        document.querySelector("#q2-chart"),
+        width,
+        height,
+        "Q2 mean and median sale price by city",
+        "Dumbbell chart compares each city's median and mean sale price on a shared dollar scale. Cities are sorted by the percentage gap; focus a city's marks for its exact values."
+      );
+      addSvgElement(svg, "circle", { class: "dumbbell-median", cx: left + 20, cy: 20, r: 6 });
+      addSvgElement(svg, "text", { class: "muted", x: left + 32, y: 24 }, "Median");
+      addSvgElement(svg, "circle", { class: "dumbbell-mean", cx: left + 120, cy: 20, r: 6 });
+      addSvgElement(svg, "text", { class: "muted", x: left + 132, y: 24 }, "Mean");
+      for (let value = 0; value <= maxPrice; value += 200000) {
+        const x = xPosition(value);
+        addSvgElement(svg, "line", { class: "grid", x1: x, y1: chartTop - 8, x2: x, y2: axisY });
+        addSvgElement(svg, "text", { class: "muted", x, y: axisY + 22, "text-anchor": "middle" }, currency.format(value));
+      }
+      addSvgElement(svg, "line", { class: "axis", x1: left, y1: axisY, x2: left + plotWidth, y2: axisY });
+      addSvgElement(svg, "text", { class: "muted", x: left + plotWidth / 2, y: height - 8, "text-anchor": "middle" }, "Sale price (USD)");
+
+      chartCities.forEach((city, index) => {
+        const y = chartTop + index * rowHeight + rowHeight / 2;
+        const medianX = xPosition(city.median);
+        const meanX = xPosition(city.mean);
+        const marks = addSvgElement(svg, "g", {
+          tabindex: 0,
+          "aria-label": `${city.label}: median ${currency.format(city.median)}, mean ${currency.format(city.mean)}, gap ${percent.format(city.gap)}%`
+        });
+        addSvgElement(marks, "title", {}, `${city.label}\nMedian: ${currency.format(city.median)}\nMean: ${currency.format(city.mean)}\nGap: ${percent.format(city.gap)}%`);
+        addSvgElement(marks, "line", { class: "dumbbell-line", x1: medianX, y1: y, x2: meanX, y2: y });
+        addSvgElement(marks, "circle", { class: "dumbbell-median", cx: medianX, cy: y, r: 6 });
+        addSvgElement(marks, "circle", { class: "dumbbell-mean", cx: meanX, cy: y, r: 6 });
+        addSvgElement(svg, "text", { x: 8, y: y + 4 }, city.label);
+      });
+
+      renderTable(
+        document.querySelector("#q2-table"),
+        ["City", "Sales", "Mean sale price", "Median sale price", "Mean above median"],
+        cities.map((city) => [
+          city.label,
+          integer.format(city.prices.length),
+          currency.format(city.mean),
+          currency.format(city.median),
+          `${percent.format(city.gap)}%`
+        ])
+      );
+    }
+
+    function renderQ3(rows, headers) {
+      const allCities = cityGroups(rows, headers, () => true);
+      const validCities = cityGroups(rows, headers, (price) =>
+        price >= MIN_VALID_PRICE && price <= MAX_VALID_PRICE
+      );
+      const byLabel = new Map();
+      allCities.forEach((city) => {
+        byLabel.set(city.label, { label: city.label, allMean: city.prices.reduce((sum, price) => sum + price, 0) / city.prices.length });
+      });
+      validCities.forEach((city) => {
+        const result = byLabel.get(city.label);
+        result.validMean = city.prices.reduce((sum, price) => sum + price, 0) / city.prices.length;
+      });
+
+      const rank = (key) => [...byLabel.values()]
+        .sort((a, b) => b[key] - a[key] || a.label.localeCompare(b.label))
+        .map((city, index) => ({ ...city, [key === "allMean" ? "allRank" : "validRank"]: index + 1 }));
+      const allRanked = rank("allMean");
+      const validRanked = rank("validMean");
+      const results = new Map();
+      allRanked.forEach((city) => results.set(city.label, city));
+      validRanked.forEach((city) => {
+        const result = results.get(city.label);
+        result.validRank = city.validRank;
+        result.rankChange = result.validRank - result.allRank;
+      });
+      const cities = [...results.values()].sort((a, b) => a.allRank - b.allRank);
+      const changed = cities.filter((city) => city.rankChange !== 0);
+      const changesText = changed.length
+        ? changed.map((city) => `${city.label} ${city.rankChange < 0 ? `moves up ${integer.format(-city.rankChange)}` : `moves down ${integer.format(city.rankChange)}`} ${Math.abs(city.rankChange) === 1 ? "position" : "positions"}`).join("; ")
+        : "No cities change rank";
+      document.querySelector("#q3-answer").textContent =
+        `${changesText}. Rank 1 is the highest mean sale price. The comparison uses all ${cities.length} cities, ranking means once with every row and once with only valid-price sales.`;
+
+      const width = 1220;
+      const rowHeight = 31;
+      const top = 36;
+      const height = cities.length * rowHeight + 78;
+      const leftX = 270;
+      const rightX = 900;
+      const yPosition = (position) => top + (position - 1) * rowHeight;
+      const svg = makeSvg(
+        document.querySelector("#q3-chart"),
+        width,
+        height,
+        "Q3 city mean sale-price rank shifts",
+        "Slope chart shows each city's rank with all rows at the left and valid-price rows at the right. Rank 1 is highest; colored lines and points identify cities that change rank."
+      );
+      addSvgElement(svg, "text", { class: "muted", x: leftX, y: 17, "text-anchor": "middle" }, "All rows");
+      addSvgElement(svg, "text", { class: "muted", x: rightX, y: 17, "text-anchor": "middle" }, "Valid prices");
+      addSvgElement(svg, "line", { class: "rank-line changed", x1: 470, y1: 17, x2: 505, y2: 17 });
+      addSvgElement(svg, "text", { class: "muted", x: 512, y: 21 }, "Rank changed");
+      addSvgElement(svg, "line", { class: "rank-line", x1: 620, y1: 17, x2: 655, y2: 17 });
+      addSvgElement(svg, "text", { class: "muted", x: 662, y: 21 }, "No change");
+
+      cities.forEach((city) => {
+        const yAll = yPosition(city.allRank);
+        const yValid = yPosition(city.validRank);
+        const changedRank = city.rankChange !== 0;
+        const path = addSvgElement(svg, "path", {
+          class: `rank-line${changedRank ? " changed" : ""}`,
+          d: `M ${leftX} ${yAll} L ${rightX} ${yValid}`,
+          "aria-label": `${city.label}: all rows rank ${city.allRank}; valid-price rank ${city.validRank}`
+        });
+        addSvgElement(path, "title", {}, `${city.label}: all rows rank ${city.allRank}; valid-price rank ${city.validRank}`);
+        addSvgElement(svg, "text", { x: 8, y: yAll + 4 }, city.label);
+        addSvgElement(svg, "text", { class: "muted", x: leftX - 18, y: yAll + 4, "text-anchor": "end" }, String(city.allRank));
+        addSvgElement(svg, "circle", {
+          class: `rank-point${changedRank ? " changed" : ""}`,
+          cx: leftX,
+          cy: yAll,
+          r: 4
+        });
+        addSvgElement(svg, "circle", {
+          class: `rank-point${changedRank ? " changed" : ""}`,
+          cx: rightX,
+          cy: yValid,
+          r: 4
+        });
+        addSvgElement(svg, "text", { class: "muted", x: rightX + 18, y: yValid + 4 }, String(city.validRank));
+        addSvgElement(svg, "text", { x: rightX + 60, y: yValid + 4 }, city.label);
+      });
+    }
+
+    async function renderQuestions() {
       const status = document.querySelector("#status");
-      const results = document.querySelector("#results");
       const response = await fetch("data/college_town_home_sales.csv");
       if (!response.ok) throw new Error(`Could not load sale data (${response.status}).`);
 
       const rows = parseCsv(await response.text());
       const headers = rows.shift();
-      const cityIndex = headers.indexOf("city");
-      const stateIndex = headers.indexOf("state");
-      const priceIndex = headers.indexOf("sale_price");
-      const pricesByCity = new Map();
+      if (!headers.includes("city") || !headers.includes("state") || !headers.includes("sale_price")) {
+        throw new Error("The sale data is missing a required city, state, or sale_price column.");
+      }
 
-      rows.forEach((row) => {
-        const price = Number(row[priceIndex]);
-        if (row[cityIndex] && row[stateIndex] && Number.isFinite(price) && price >= 10000) {
-          const key = `${row[cityIndex]}|${row[stateIndex]}`;
-          if (!pricesByCity.has(key)) {
-            pricesByCity.set(key, { city: row[cityIndex], state: row[stateIndex], prices: [] });
-          }
-          pricesByCity.get(key).prices.push(price);
-        }
-      });
-
-      const cities = [...pricesByCity.values()].sort((cityA, cityB) =>
-        cityA.city.localeCompare(cityB.city) || cityA.state.localeCompare(cityB.state)
-      );
-      const cityMedians = cities.map(({ prices }) => {
-        prices.sort((a, b) => a - b);
-        return median(prices);
-      });
-      const maxMedian = Math.max(...cityMedians);
-
-      cities.forEach(({ city, state, prices }) => {
-        prices.sort((a, b) => a - b);
-        const cityMedian = median(prices);
-        const barWidth = `${Math.max(4, (cityMedian / maxMedian) * 100)}%`;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <th scope="row">${city}, ${state}</th>
-          <td>${prices.length.toLocaleString("en-US")}</td>
-          <td class="price-cell">
-            <span class="price-content">
-              <span class="price-bar" style="--bar-width: ${barWidth}"></span>
-              <span>${currency.format(cityMedian)}</span>
-            </span>
-          </td>
-        `;
-        results.appendChild(tr);
-      });
+      renderQ1(rows, headers);
+      renderQ2(rows, headers);
+      renderQ3(rows, headers);
       status.textContent = "";
     }
 
-    renderPrices().catch((error) => {
+    renderQuestions().catch((error) => {
       const status = document.querySelector("#status");
       status.className = "status error";
       status.textContent = error.message;
