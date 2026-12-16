@@ -694,6 +694,31 @@
       <p><strong>Source:</strong> College-town home sales dataset, version 1.0 (2026), University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. Values are as reported by the collection source and are not independently verified against county records. See <a href="docs/data_description_sheet.md">the data description sheet</a>.</p>
     </section>
 
+    <section class="methods" id="insights" aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+      <section aria-labelledby="price-quality-title">
+        <h3 id="price-quality-title">P1. Data quality: impossible prices</h3>
+        <p>Problem #3 identifies 40 sales below $10,000 (including four below $1,000, one at $0) and 31 above $5,000,000. The CSV’s highest out-of-range `sale_price` is $81,510,000, recorded in Athens, GA, on January 2, 2024. These values are difficult to compare with ordinary home sales: the low end includes a zero-dollar sale, and the high end reaches far beyond the dataset’s $410,000 median and $1.9 million 99th percentile. The data description also cautions that prices are reported by the collection source, not independently verified against county records. Since the mean uses every value, a few very high prices can pull it upward, while very low prices can pull it downward and alter city averages or ranks. I keep every source row, but price-based calculations use only prices from $10,000 to $5,000,000 inclusive. This affects Explore and Q1, Q3–Q8, and Q10. Q2 deliberately includes all prices to show their effect; Q9 counts sales with a valid sale date regardless of price. Across all 35,442 records, the rule excludes 71 sales and leaves 35,371. The median stays at $410,000, while the mean falls from $509,380 to $500,972. The Q3 slope chart shows State College moving from 11th using all rows to 10th using valid prices; its mean rises from $473,504 to $474,550. Filtering applies to calculations; it does not delete or alter source rows.</p>
+        <div class="table-wrap">
+          <table>
+            <caption>Whole-dataset sale-price summaries before and after the price rule</caption>
+            <thead>
+              <tr><th scope="col">Price scope</th><th scope="col">Sales</th><th scope="col">Median</th><th scope="col">Mean</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">All prices</th><td>35,442</td><td>$410,000</td><td>$509,380</td></tr>
+              <tr><th scope="row">$10,000–$5,000,000 inclusive</th><td>35,371</td><td>$410,000</td><td>$500,972</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section aria-labelledby="student-experience-title">
+        <h3 id="student-experience-title">P2. Working with a coding agent</h3>
+        <p>I preferred working with pandas or SQL in a Jupyter Notebook for this project. In a notebook, I can inspect each step, see exactly where a number comes from, and decide how it is produced. That sustained control and understanding matter more to me than getting a draft quickly. With the coding agent, it wrote the equations for the analysis, so I felt less control over how the outputs were generated. I would rather define and follow the calculations myself in pandas or SQL, where the path from data to result remains visible to me.</p>
+        <p>The agent was useful for visual ideas. Its choices generally suited the questions: the dumbbell chart was used for Q2, “Which city’s mean is furthest above its median?”, and the slope chart for Q3, “Which cities change rank when valid prices are used?” Most of my changes were smaller design refinements rather than changes to the visual choices. The agent also produced a working draft faster, which was a real advantage. But I did not enjoy the time spent refining the results after that draft. For me, a faster first version did not outweigh the reduced control I felt during refinement. Overall, I prefer notebook analysis because it gives me more sustained control and a clearer understanding of how each output is produced.</p>
+      </section>
+    </section>
+
     <footer>
       Data: College-town home sales dataset, version 1.0 (2026). Data collected March 2026.
     </footer>
